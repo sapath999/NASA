@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NASA Data Type Racer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d1117; 
+            color: #c9d1d9;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .typing-text {
+            line-height: 1.8;
+            letter-spacing: 0.02em;
+            font-size: 1.1rem;
+            min-height: 10rem;
+            word-break: break-word;
+        }
+        .char.correct { color: #58a6ff; } 
+        .char.incorrect { 
+            color: #f85149; 
+            background-color: #5d2b2c; 
+            border-bottom: 2px solid #f85149;
+        }
+        .char.current {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            padding: 0 1px;
+        }
+        .hidden-input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="w-full max-w-4xl p-4 sm:p-6 md:p-10">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-center mb-2 text-[#58a6ff]">
+            🚀 NASA Data Type Racer
+        </h1>
+        <p class="text-center text-gray-400 mb-6 sm:mb-8 px-2">
+            Type the latest NASA information to improve your WPM and explore science!
+        </p>
+
+        
+        <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap justify-around items-center bg-[#161b22] p-3 sm:p-4 rounded-lg shadow-xl mb-6">
+            <div class="text-center p-2">
+                <p class="text-lg sm:text-xl font-bold" id="wpm-display">0</p>
+                <p class="text-xs sm:text-sm text-gray-400">WPM</p>
+            </div>
+            <div class="text-center p-2">
+                <p class="text-lg sm:text-xl font-bold" id="accuracy-display">0%</p>
+                <p class="text-xs sm:text-sm text-gray-400">Accuracy</p>
+            </div>
+            <div class="text-center p-2">
+                <p class="text-lg sm:text-xl font-bold" id="timer-display">0:00</p>
+                <p class="text-xs sm:text-sm text-gray-400">Time</p>
+            </div>
+        </div>
+
+        
+        <div class="bg-[#21262d] p-4 sm:p-8 rounded-xl shadow-2xl relative">
+            <div id="typing-text-display" class="typing-text text-gray-300 select-none">
+                <p class="text-center text-lg text-[#58a6ff] animate-pulse" id="loading-message">
+                    Loading NASA data...
+                </p>
+            </div>
+
+            
+            <input 
+                type="text" 
+                id="typing-input" 
+                class="hidden-input" 
+                autofocus 
+                autocomplete="off" 
+                spellcheck="false"
+            >
+
+            
+            <div id="overlay" class="absolute inset-0 bg-black bg-opacity-80 rounded-xl flex flex-col justify-center items-center p-4 sm:p-8 text-center hidden">
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-[#58a6ff] mb-4" id="overlay-title">Challenge Complete!</h2>
+                <div id="final-results" class="text-lg sm:text-xl"></div>
+                <button 
+                    id="restart-button" 
+                    class="mt-6 px-5 py-2 sm:px-6 sm:py-3 bg-[#58a6ff] hover:bg-[#3e86c9] text-black font-bold rounded-lg transition duration-200 shadow-md"
+                >
+                    Restart Challenge
+                </button>
+            </div>
+        </div>
+        
+        
+        <div class="mt-6 text-sm text-gray-500 text-center">
+            Data Source (Placeholder): <span id="data-source-info">NASA Scientific Abstract (Simulated)</span>
+        </div>
+    </div>
+
+    <script>
+        
+        let currentText = "";
+        let typedText = "";
+        let errorCount = 0;
+        let charIndex = 0;
+        let timer = null;
+        let startTime = 0;
+        let isStarted = false;
+        let isLoading = false;
+        const NASA_API_KEY = ""; 
+        const WPM_DISPLAY = document.getElementById('wpm-display');
+        const ACCURACY_DISPLAY = document.getElementById('accuracy-display');
+        const TIMER_DISPLAY = document.getElementById('timer-display');
+        const TEXT_DISPLAY = document.getElementById('typing-text-display');
+        const INPUT_FIELD = document.getElementById('typing-input');
+        const OVERLAY = document.getElementById('overlay');
+        const FINAL_RESULTS = document.getElementById('final-results');
+        const RESTART_BUTTON = document.getElementById('restart-button');
+        const LOADING_MESSAGE = document.getElementById('loading-message');
+
+        
+
+        
+        async function fetchNASAData() {
+            
+            const placeholderAbstract = `The James Webb Space Telescope (JWST) recently captured unprecedented imagery of the early stages of star formation within the Orion Nebula. This observation provides critical data for refining current models of proto-stellar evolution and the chemical composition of accretion disks. Detailed spectroscopic analysis revealed the presence of complex organic molecules previously undetected in this region, suggesting a more rapid pathway for prebiotic chemistry than theorized. Future studies will leverage the Mid-Infrared Instrument (MIRI) to track thermal dynamics, aiming to correlate stellar mass accretion rate with surrounding dust opacity. The findings challenge the prevailing "slow-burn" hypothesis for star development in high-density molecular clouds.`;
+            
+            
+            await new Promise(resolve => setTimeout(resolve, 800)); 
+
+            
+            
+            return placeholderAbstract;
+        }
+
+        
+        function renderText() {
+            TEXT_DISPLAY.innerHTML = currentText.split('').map((char, index) => {
+                let status = '';
+                if (index < charIndex) {
+                    
+                    status = (char === typedText[index]) ? 'correct' : 'incorrect';
+                } else if (index === charIndex) {
+                    
+                    status = 'current';
+                }
+
+                
+                const displayChar = char === ' ' ? '&nbsp;' : char; 
+
+                return `<span class="char ${status}" data-char="${char}">${displayChar}</span>`;
+            }).join('');
+        }
+
+        
+        function calculateMetrics() {
+            if (!isStarted) return;
+
+            const totalTimeMinutes = (Date.now() - startTime) / 60000; 
+            
+            
+            
+            const correctChars = typedText.split('').filter((char, index) => char === currentText[index]).length;
+            const wordsTyped = correctChars / 5;
+            const wpm = totalTimeMinutes > 0 ? Math.round(wordsTyped / totalTimeMinutes) : 0;
+            
+            
+            const totalCharsTyped = typedText.length;
+            const accuracy = totalCharsTyped > 0 ? Math.round((correctChars / totalCharsTyped) * 100) : 0;
+
+            WPM_DISPLAY.textContent = wpm;
+            ACCURACY_DISPLAY.textContent = `${accuracy}%`;
+
+            return { wpm, accuracy };
+        }
+
+        
+        function handleInput(e) {
+            if (isLoading) return;
+            if (!isStarted) {
+                
+                isStarted = true;
+                startTime = Date.now();
+                timer = setInterval(updateTimer, 1000);
+            }
+
+            const input = e.data; 
+            
+            if (input === null || input === undefined) {
+                
+                typedText = typedText.slice(0, -1);
+                charIndex = Math.max(0, charIndex - 1);
+                
+                if (charIndex < currentText.length && currentText[charIndex] !== typedText[charIndex]) {
+                    errorCount = Math.max(0, errorCount - 1);
+                }
+            } else if (charIndex < currentText.length) {
+                
+                const expectedChar = currentText[charIndex];
+                typedText += input;
+                
+                if (input !== expectedChar) {
+                    errorCount++;
+                }
+                charIndex++;
+            }
+            
+            renderText();
+            calculateMetrics();
+
+            
+            if (charIndex === currentText.length) {
+                completeChallenge();
+            }
+        }
+
+        
+        function updateTimer() {
+            const timeElapsed = Date.now() - startTime;
+            const totalSeconds = Math.floor(timeElapsed / 1000);
+            const minutes = String(Math.floor(totalSeconds / 60)).padStart(1, '0');
+            const seconds = String(totalSeconds % 60).padStart(2, '0');
+            TIMER_DISPLAY.textContent = `${minutes}:${seconds}`;
+        }
+
+        
+        function completeChallenge() {
+            clearInterval(timer);
+            isStarted = false;
+            
+            const results = calculateMetrics();
+            
+            const timeElapsed = (Date.now() - startTime) / 1000;
+            const totalSeconds = Math.floor(timeElapsed);
+            const minutes = String(Math.floor(totalSeconds / 60)).padStart(1, '0');
+            const seconds = String(totalSeconds % 60).padStart(2, '0');
+            
+            FINAL_RESULTS.innerHTML = `
+                <p>WPM: <span class="text-[#58a6ff] font-extrabold text-2xl">${results.wpm}</span></p>
+                <p>Accuracy: <span class="text-[#58a6ff] font-extrabold text-2xl">${results.accuracy}%</span></p>
+                <p>Time Taken: <span class="text-[#58a6ff] font-extrabold text-2xl">${minutes}:${seconds}</span></p>
+                <p class="mt-4 text-sm text-gray-400">You successfully read and typed a fresh piece of NASA research data!</p>
+            `;
+            OVERLAY.classList.remove('hidden');
+        }
+
+        
+        async function resetGame() {
+            isLoading = true;
+            OVERLAY.classList.add('hidden');
+            LOADING_MESSAGE.classList.remove('hidden');
+            TEXT_DISPLAY.innerHTML = `<p class="text-center text-lg text-[#58a6ff] animate-pulse">Loading NASA data...</p>`;
+            
+            
+            clearInterval(timer);
+            currentText = "";
+            typedText = "";
+            errorCount = 0;
+            charIndex = 0;
+            isStarted = false;
+            startTime = 0;
+            WPM_DISPLAY.textContent = '0';
+            ACCURACY_DISPLAY.textContent = '0%';
+            TIMER_DISPLAY.textContent = '0:00';
+            INPUT_FIELD.value = '';
+
+            
+            currentText = await fetchNASAData();
+            LOADING_MESSAGE.classList.add('hidden');
+            isLoading = false;
+            renderText();
+            INPUT_FIELD.focus();
+        }
+
+        
+
+        
+        INPUT_FIELD.addEventListener('input', handleInput);
+
+        
+        
+        
+        document.addEventListener('keydown', (e) => {
+            if (isLoading || !currentText) return;
+            
+            
+            if (e.key === 'Backspace' || e.key === 'Delete') {
+                e.preventDefault(); 
+                
+                
+                const inputEvent = new InputEvent('input', { data: null });
+                INPUT_FIELD.dispatchEvent(inputEvent);
+                
+            } else if (e.key.length === 1) {
+                
+                INPUT_FIELD.focus();
+            }
+        });
+
+        
+        RESTART_BUTTON.addEventListener('click', resetGame);
+        
+        
+        window.onload = resetGame;
+
+    </script>
+</body>
+</html>
